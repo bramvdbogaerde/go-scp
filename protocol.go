@@ -138,6 +138,9 @@ func ParseFileInfos(message string, fileInfos *FileInfos) error {
 	if len(parts) < 3 {
 		return errors.New("unable to parse Chmod protocol")
 	}
+	if len(parts[0]) < 2 || parts[0][0] != '0' {
+		return errors.New("invalid permissions field")
+	}
 
 	permissions, err := strconv.ParseUint(parts[0][1:], 0, 32)
 	if err != nil {
@@ -194,6 +197,9 @@ func ParseFileTime(
 // Ack writes an `Ack` message to the remote, does not await its response, a seperate call to ParseResponse is
 // therefore required to check if the acknowledgement succeeded.
 func Ack(writer io.Writer) error {
+	if writer == nil {
+		return errors.New("nil writer")
+	}
 	var msg = []byte{0}
 	n, err := writer.Write(msg)
 	if err != nil {
