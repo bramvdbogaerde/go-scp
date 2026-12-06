@@ -189,7 +189,7 @@ func TestMultipleUploadsAndDownloads(t *testing.T) {
 
 }
 
-func upload(client *scp.Client, file *os.File, remoteFilename, perm string) error {
+func upload(client *scp.Client, file *os.File, remoteFilename, _ string) error {
 	return client.CopyFile(context.Background(), file, remoteFilename, "0777")
 }
 
@@ -211,7 +211,7 @@ func TestDownloadFile(t *testing.T) {
 	// Create a local file to write to.
 	f, err := os.OpenFile("./tmp/output.txt", os.O_RDWR|os.O_CREATE, 0777)
 	if err != nil {
-		t.Errorf("Couldn't open the output file")
+		t.Fatal("Couldn't open the output file")
 	}
 	defer f.Close()
 
@@ -241,7 +241,7 @@ func TestDownloadFileInfo(t *testing.T) {
 	// Create a local file to write the remote file to.
 	f, err := os.OpenFile("./tmp/output.txt", os.O_RDWR|os.O_CREATE, 0777)
 	if err != nil {
-		t.Errorf("Couldn't open the output file")
+		t.Fatalf("Couldn't open the output file: %s", err)
 	}
 	defer f.Close()
 
@@ -254,7 +254,7 @@ func TestDownloadFileInfo(t *testing.T) {
 		nil,
 	)
 	if err != nil {
-		t.Errorf("Copy failed from remote: %s", err.Error())
+		t.Fatalf("Copy failed from remote: %s", err.Error())
 	}
 
 	content, err := os.ReadFile("./tmp/output.txt")
@@ -270,7 +270,7 @@ func TestDownloadFileInfo(t *testing.T) {
 
 	fileStat, err := os.Stat("./data/Exöt1ç download file.txt.txt")
 	if err != nil {
-		t.Errorf("Result file could not be read: %s", err)
+		t.Fatalf("Result file could not be read: %s", err)
 	}
 
 	if fileInfos.Size != fileStat.Size() {
@@ -345,7 +345,7 @@ func TestDownloadBadLocalFilePermissions(t *testing.T) {
 	// This happens only on Linux
 	f, err := os.OpenFile("./tmp/output_bdf.txt", os.O_CREATE, 0644)
 	if err != nil {
-		t.Error("Couldn't open the output file", err.Error())
+		t.Fatal("Couldn't open the output file", err.Error())
 	}
 	defer f.Close()
 
@@ -362,12 +362,12 @@ func TestFileNotFound(t *testing.T) {
 
 	f, err := os.OpenFile("./tmp/output_fnf.txt", os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
-		t.Error("Couldn't open the output file", err.Error())
+		t.Fatal("Couldn't open the output file", err.Error())
 	}
 	// This should throw file not found on remote
 	err = client.CopyFromRemote(context.Background(), f, "/input/no_such_file.txt")
 	if err == nil {
-		t.Errorf("Expected error thrown. Got nil")
+		t.Fatalf("Expected error thrown. Got nil")
 	}
 	expected := "scp: /input/no_such_file.txt: No such file or directory\n"
 	if err.Error() != expected {
@@ -379,19 +379,19 @@ func TestUserSuppliedSSHClientDoesNotClose(t *testing.T) {
 	// create the SSH connection
 	clientConfig, err := buildClientConfig()
 	if err != nil {
-		t.Error("Could not build client config", clientConfig)
+		t.Fatal("Could not build client config", err)
 	}
 
 	sshClient, err := ssh.Dial("tcp", "127.0.0.1:2244", &clientConfig)
 	if err != nil {
-		t.Error("Could not establish SSH connection", err)
+		t.Fatal("Could not establish SSH connection", err)
 	}
 	defer sshClient.Close()
 
 	// create the SCP client
 	client, err := scp.NewClientBySSH(sshClient)
 	if err != nil {
-		t.Error("Could not create SCP client", err)
+		t.Fatal("Could not create SCP client", err)
 	}
 
 	// copy a file for good measure
