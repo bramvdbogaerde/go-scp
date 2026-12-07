@@ -84,7 +84,14 @@ func ParseResponse(reader io.Reader, writer io.Writer) (*FileInfos, error) {
 				return fileInfos, err
 			}
 
+			if len(message) == 0 {
+				return fileInfos, errors.New("empty message after time information")
+			}
+
+			// Strip the response type byte, so the message has the same shape as
+			// when the type was read separately above.
 			responseType = message[0]
+			message = message[1:]
 		}
 
 		if responseType == Create {
@@ -138,11 +145,16 @@ func ParseFileInfos(message string, fileInfos *FileInfos) error {
 	if len(parts) < 3 {
 		return errors.New("unable to parse Chmod protocol")
 	}
-	if len(parts[0]) < 2 || parts[0][0] != '0' {
+
+	permStr := parts[0]
+
+	// The scp protocol always sends the mode as exactly four octal digits.
+	if len(permStr) != 4 {
 		return errors.New("invalid permissions field")
 	}
 
-	permissions, err := strconv.ParseUint(parts[0][1:], 0, 32)
+	// A bit size of 12 bounds the value to 0o7777.
+	permissions, err := strconv.ParseUint(permStr, 8, 12)
 	if err != nil {
 		return err
 	}
